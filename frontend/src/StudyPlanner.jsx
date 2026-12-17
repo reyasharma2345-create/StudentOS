@@ -9,7 +9,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "/api";
 
 function StudyPlanner() {
   const [sessions, setSessions] = useState([]);
@@ -18,6 +18,7 @@ function StudyPlanner() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [editing,edit]=useState(null);
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -114,7 +115,7 @@ function StudyPlanner() {
     }));
   };
 
-  const resetForm = () => {
+  const resetForm = () => { edit(null);
     setFormData({
       subject_id: "",
       start_time: "",
@@ -198,9 +199,9 @@ function StudyPlanner() {
       setSaving(true);
 
       const response = await fetch(
-        `${API_URL}/study-sessions`,
+        `${API_URL}/study-sessions`+(editing?"/"+editing:""),
         {
-          method: "POST",
+          method: editing?"PUT":"POST",
           headers: {
             "Content-Type": "application/json",
           },
@@ -394,7 +395,7 @@ function StudyPlanner() {
 
           <p>
             Track focused study time and build a consistent
-            academic routine.
+            study routine.
           </p>
         </div>
 
@@ -643,6 +644,7 @@ function StudyPlanner() {
 
                 </div>
 
+                <button className="linkBtn" onClick={()=>{edit(session.id);setFormData({...session,subject_id:session.subject_id||"",topic:session.topic||"",notes:session.notes||"",start_time:session.start_time.replace(" ","T").slice(0,16),end_time:session.end_time.replace(" ","T").slice(0,16)});setShowModal(true)}}>Edit</button>
                 <button
                   className="planner-delete-button"
                   onClick={() =>
@@ -699,7 +701,7 @@ function StudyPlanner() {
                 </span>
 
                 <h2>
-                  Add Study Session
+                  {editing?"Edit session":"Add Study Session"}
                 </h2>
 
               </div>
@@ -809,7 +811,7 @@ function StudyPlanner() {
                   id="topic"
                   name="topic"
                   type="text"
-                  placeholder="e.g. C++ Inheritance"
+                  placeholder="e.g. Reading maps"
                   value={formData.topic}
                   onChange={handleChange}
                 />

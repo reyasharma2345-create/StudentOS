@@ -1,3 +1,8 @@
+import { marked } from "marked"
+import DOMPurify from "dompurify"
+import { memo } from "react"
+
+import Notes from "./Notes.jsx"
 import { useState, useEffect, useRef } from "react";
 import {
   Send,
@@ -11,13 +16,13 @@ import {
   ExternalLink,
 } from "lucide-react";
 
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = "/api";
 
 const initialMessages = [
   {
     id: 1,
     type: "ai",
-    text: "Hi Rey! I'm your StudentOS AI assistant. I can help you understand topics, plan your studies, create quizzes, or organize your academic workload.",
+    text: "Hi! I'm your StudentOS AI assistant. I can help you understand topics, plan your studies, create quizzes, or organize your study tasks.",
     researchResults: [],
   },
 ];
@@ -26,17 +31,17 @@ const suggestions = [
   {
     icon: BookOpen,
     title: "Explain a topic",
-    prompt: "Explain DBMS normalization in simple terms.",
+    prompt: "Explain how the water cycle works.",
   },
   {
     icon: Brain,
     title: "Quiz me",
-    prompt: "Quiz me on linked lists with 5 questions.",
+    prompt: "Ask me five questions about a topic I choose.",
   },
   {
     icon: ClipboardList,
     title: "Make a study plan",
-    prompt: "Create a study plan for my upcoming exams.",
+    prompt: "Help me plan what to study this week.",
   },
   {
     icon: Lightbulb,
@@ -68,11 +73,11 @@ function normalizeArray(data, keys = []) {
 }
 
 function AIAssistant() {
-  const [messages, setMessages] = useState(initialMessages);
+  const [messages, setMessages] = useState(()=>window.chat.length?window.chat:initialMessages);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
 
-  const [semesterStats, setSemesterStats] = useState({
+  const [studyStats, setStudyStats] = useState({
     subjects: 0,
     progress: 0,
     pendingTasks: 0,
@@ -81,18 +86,26 @@ function AIAssistant() {
   const [selectedSubjectId, setSelectedSubjectId] = useState(null);
   const [aiContext, setAiContext] = useState(null);
 
+  useEffect(()=>{if(messages!==window.chat){
+    window.chat=messages.slice(-80)
+    const payload=JSON.stringify(window.chat)
+    window.chatQueue=(window.chatQueue||Promise.resolve()).catch(()=>{}).then(()=>fetch("/api/history",{method:"PUT",headers:{"Content-Type":"application/json"},body:payload}))
+  }},[messages]);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: "smooth",
-    });
+    const panel = messagesEndRef.current?.closest(".ai-messages")
+    if (!panel) return
+    const last = panel.querySelectorAll(".ai-message-row").item(messages.length - 1)
+    panel.scrollTop = last && !isTyping
+      ? panel.scrollTop + last.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12
+      : panel.scrollHeight
   }, [messages, isTyping]);
 
   useEffect(() => {
     let isMounted = true;
 
-    async function loadSemesterStats() {
+    async function loadStudyStats() {
       try {
         const [subjectsResponse, tasksResponse] =
           await Promise.all([
@@ -156,7 +169,7 @@ function AIAssistant() {
         /*
          * Prefer the subject with the highest number
          * of completed syllabus topics as the default
-         * academic context for the AI.
+         * study information for the AI.
          */
         let defaultSubject = null;
 
@@ -169,7 +182,7 @@ function AIAssistant() {
         }
 
         if (isMounted) {
-          setSemesterStats({
+          setStudyStats({
             subjects: subjects.length,
             progress: overallProgress,
             pendingTasks,
@@ -181,12 +194,12 @@ function AIAssistant() {
         }
       } catch (error) {
         console.error(
-          "StudentOS semester stats error:",
+          "StudentOS study stats error:",
           error
         );
 
         if (isMounted) {
-          setSemesterStats({
+          setStudyStats({
             subjects: 0,
             progress: 0,
             pendingTasks: 0,
@@ -195,7 +208,7 @@ function AIAssistant() {
       }
     }
 
-    loadSemesterStats();
+    loadStudyStats();
 
     return () => {
       isMounted = false;
@@ -422,8 +435,14 @@ function AIAssistant() {
 
     try {
       const aiData = await fetchAIResponse(trimmed);
+      if(aiData.proposal){
+        if(confirm("Allow this change?\n"+JSON.stringify(aiData.proposal,null,2))){
+          const r=await fetch("/api/ai/confirm",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(aiData.proposal)})
+          aiData.answer=r.ok?"Saved the change.":"Could not save that change."
+        }else aiData.answer="Cancelled. Nothing changed."
+      }
 
-      let researchResults = [];
+      let researchResults = aiData.research_results || [];
 
       /*
        * If the user explicitly asks for research,
@@ -449,7 +468,7 @@ function AIAssistant() {
 
       /*
        * The backend returns the student's topic-level
-       * academic context along with the AI response.
+       * study information along with the AI response.
        */
       setAiContext(aiData?.context || null);
 
@@ -560,10 +579,10 @@ function AIAssistant() {
             INTELLIGENT STUDY COMPANION
           </span>
 
-          <h1>AI Assistant</h1>
+          <h1>AI Assistant</h1><Notes/>
 
           <p>
-            Learn, plan and understand your academics with StudentOS AI.
+            Explore topics, plan your studies and practice what you learn.
           </p>
         </div>
 
@@ -586,7 +605,7 @@ function AIAssistant() {
 
             <div>
               <strong>StudentOS AI</strong>
-              <span>Academic assistant</span>
+              <span>Study assistant</span>
             </div>
 
             <div className="ai-status">
@@ -608,7 +627,7 @@ function AIAssistant() {
                 )}
 
                 <div className="ai-message">
-                  <p>{message.text}</p>
+                  {message.type === "user" ? <p>{message.text}</p> : <StudyReply text={message.text} />}
 
                   {message.researchResults &&
                     message.researchResults.length > 0 && (
@@ -792,21 +811,21 @@ function AIAssistant() {
               CURRENT CONTEXT
             </span>
 
-            <h3>Your Semester</h3>
+            <h3>Your learning overview</h3>
 
             <div className="context-item">
               <span>Subjects</span>
 
               <strong>
-                {semesterStats.subjects}
+                {studyStats.subjects}
               </strong>
             </div>
 
             <div className="context-item">
-              <span>Academic progress</span>
+              <span>Learning progress</span>
 
               <strong>
-                {semesterStats.progress}%
+                {studyStats.progress}%
               </strong>
             </div>
 
@@ -814,7 +833,7 @@ function AIAssistant() {
               <span>Pending tasks</span>
 
               <strong>
-                {semesterStats.pendingTasks}
+                {studyStats.pendingTasks}
               </strong>
             </div>
 
@@ -877,7 +896,7 @@ function AIAssistant() {
 
             <p>
               StudentOS AI is designed to assist your learning.
-              Always verify important academic information.
+              Always verify important information.
             </p>
           </div>
         </aside>
@@ -887,3 +906,13 @@ function AIAssistant() {
 }
 
 export default AIAssistant;
+const StudyReply = memo(function StudyReply({text}) {
+  const html = marked.parse(text || "", {gfm:true, breaks:true, async:false})
+  const clean = DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: ["p","br","strong","em","del","hr","h1","h2","h3","h4","h5","h6",
+      "ul","ol","li","pre","code","blockquote","table","thead","tbody","tr","th","td","a"],
+    ALLOWED_ATTR: ["href","start"], ALLOW_DATA_ATTR:false, ALLOW_ARIA_ATTR:false,
+    ALLOWED_URI_REGEXP: /^https?:\/\//i
+  })
+  return <div className="study-reply" dangerouslySetInnerHTML={{__html:clean}} />
+})

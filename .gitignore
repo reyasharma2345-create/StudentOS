@@ -23,3 +23,11 @@ Thumbs.db
 
 # Logs
 *.log
+
+backend/data/
+*.db
+*.db-*
+*.sqlite*
+web/client/
+.openai/
+!.env.example

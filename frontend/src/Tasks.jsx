@@ -9,7 +9,7 @@ import {
   X,
 } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "/api";
 
 function formatDate(dateString) {
   if (!dateString) {
@@ -72,7 +72,7 @@ function Tasks() {
 
   const [error, setError] = useState("");
 
-  const [showModal, setShowModal] = useState(false);
+  const [editing,edit]=useState(null); const [showModal, setShowModal] = useState(location.hash.includes("?new=1"));
   const [saving, setSaving] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -180,7 +180,7 @@ function Tasks() {
     fetchSubjects();
   }, []);
 
-  function openAddTaskModal() {
+  function openAddTaskModal() { edit(null);
     console.log("Add Task button clicked");
 
     setFormData({
@@ -228,8 +228,8 @@ function Tasks() {
       setSaving(true);
       setError("");
 
-      const response = await fetch(`${API_URL}/tasks`, {
-        method: "POST",
+      const response = await fetch(`${API_URL}/tasks`+(editing?"/"+editing:""), {
+        method: editing?"PUT":"POST",
         headers: {
           "Content-Type": "application/json",
         },
@@ -249,18 +249,7 @@ function Tasks() {
         throw new Error(data.detail || "Failed to create task.");
       }
 
-      const createdTask =
-        data?.task ||
-        data?.value ||
-        data;
-
-      const newTask = convertTask(createdTask);
-
-      setTasks((current) => [
-        ...(Array.isArray(current) ? current : []),
-        newTask,
-      ]);
-
+      await fetchTasks();
       setShowModal(false);
 
       setFormData({
@@ -377,13 +366,13 @@ function Tasks() {
       <div className="tasks-header">
         <div>
           <span className="eyebrow">
-            ACADEMIC WORKFLOW
+            TASKS
           </span>
 
           <h1>Your Tasks</h1>
 
           <p>
-            Stay on top of assignments, deadlines and
+            Stay on top of tasks, deadlines and
             study work.
           </p>
         </div>
@@ -507,6 +496,8 @@ function Tasks() {
 
               <div className="task-main">
                 <h3>{task.title}</h3>
+                <button className="linkBtn" onClick={()=>{edit(task.id);setFormData({title:task.title,description:task.description||"",subject_id:task.subjectId||"",due_date:task.dueDate.slice(0,10),priority:task.priority,status:task.status});setShowModal(true)}}>Edit</button>
+                <button className="linkBtn" onClick={async()=>{if(confirm("Delete "+task.title+"?")){const r=await fetch(API_URL+"/tasks/"+task.id,{method:"DELETE"});if(r.ok)fetchTasks();else setError("Delete failed")}}}>Delete</button>
 
                 <div className="task-details">
                   <span className="task-subject">
@@ -570,10 +561,10 @@ function Tasks() {
             <div className="task-modal-header">
               <div>
                 <span className="eyebrow">
-                  ACADEMIC WORKFLOW
+                  TASKS
                 </span>
 
-                <h2>Add New Task</h2>
+                <h2>{editing?"Edit task":"Add New Task"}</h2>
 
                 <p>
                   Create a task and connect it to a
@@ -603,7 +594,7 @@ function Tasks() {
                   id="task-title"
                   name="title"
                   type="text"
-                  placeholder="e.g. Complete OOP assignment"
+                  placeholder="e.g. Review my notes"
                   value={formData.title}
                   onChange={handleFormChange}
                   required
@@ -713,7 +704,7 @@ function Tasks() {
 
                   {saving
                     ? "Creating..."
-                    : "Create Task"}
+                    : editing?"Save changes":"Create Task"}
                 </button>
               </div>
             </form>

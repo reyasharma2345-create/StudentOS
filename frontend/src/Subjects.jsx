@@ -25,10 +25,9 @@ function SubjectCard({ subject, index }) {
 
   // StudentOS automatically chooses the accent color.
   // Users do not need to choose one manually.
-  const subjectColor =
-    index % 2 === 0
+  const subjectColor = subject.color || (index % 2 === 0
       ? "blue"
-      : "burgundy";
+      : "burgundy");
 
 
   return (
@@ -103,8 +102,7 @@ function SubjectCard({ subject, index }) {
 
           {subject.assignments ?? 0}{" "}
 
-          assignments
-
+          tasks
         </span>
 
       </div>
@@ -171,7 +169,7 @@ function Subjects() {
 
 
       const response = await fetch(
-        "http://127.0.0.1:8000/subjects"
+        "/api/subjects"
       );
 
 
@@ -330,7 +328,7 @@ function Subjects() {
 
 
       const response = await fetch(
-        "http://127.0.0.1:8000/subjects",
+        "/api/subjects",
         {
 
           method: "POST",
@@ -473,7 +471,7 @@ function Subjects() {
         <div>
 
           <span className="eyebrow">
-            ACADEMIC ORGANIZATION
+            SUBJECTS
           </span>
 
           <h1>
@@ -481,7 +479,7 @@ function Subjects() {
           </h1>
 
           <p>
-            Keep track of your courses, topics and academic progress.
+            Keep track of your subjects, topics and learning progress.
           </p>
 
         </div>
@@ -551,18 +549,18 @@ function Subjects() {
 
         <>
 
-          {/* ACADEMIC OVERVIEW */}
+          {/* STUDY OVERVIEW */}
 
           <div className="academic-overview">
 
             <div>
 
               <span className="card-label">
-                ACADEMIC OVERVIEW
+                STUDY OVERVIEW
               </span>
 
               <h2>
-                Your Academic Summary
+                Your study summary
               </h2>
 
             </div>
@@ -601,7 +599,7 @@ function Subjects() {
               </strong>
 
               <span>
-                Assignments
+                Tasks
               </span>
 
             </div>
@@ -657,7 +655,7 @@ function Subjects() {
               <div>
 
                 <span className="eyebrow">
-                  ACADEMIC ORGANIZATION
+                  SUBJECTS
                 </span>
 
                 <h2>
@@ -665,7 +663,7 @@ function Subjects() {
                 </h2>
 
                 <p>
-                  Add a new subject to your academic workspace.
+                  Add a new subject to your study workspace.
                 </p>
 
               </div>
@@ -708,7 +706,7 @@ function Subjects() {
                   id="subject-name"
                   name="name"
                   type="text"
-                  placeholder="e.g. Computer Networks"
+                  placeholder="e.g. Geography"
                   value={formData.name}
                   onChange={
                     handleInputChange
@@ -731,7 +729,7 @@ function Subjects() {
                   id="subject-short-name"
                   name="short_name"
                   type="text"
-                  placeholder="e.g. CN"
+                  placeholder="e.g. GEO"
                   value={
                     formData.short_name
                   }
@@ -744,58 +742,7 @@ function Subjects() {
               </div>
 
 
-              {/* TOPICS + ASSIGNMENTS */}
-
-              <div className="form-row">
-
-                <div className="form-group">
-
-                  <label htmlFor="subject-topics">
-                    Topics
-                  </label>
-
-                  <input
-                    id="subject-topics"
-                    name="topics"
-                    type="number"
-                    min="0"
-                    value={
-                      formData.topics
-                    }
-                    onChange={
-                      handleInputChange
-                    }
-                    disabled={saving}
-                  />
-
-                </div>
-
-
-                <div className="form-group">
-
-                  <label htmlFor="subject-assignments">
-                    Assignments
-                  </label>
-
-                  <input
-                    id="subject-assignments"
-                    name="assignments"
-                    type="number"
-                    min="0"
-                    value={
-                      formData.assignments
-                    }
-                    onChange={
-                      handleInputChange
-                    }
-                    disabled={saving}
-                  />
-
-                </div>
-
-              </div>
-
-
+              <p>Topic and task counts update automatically from Syllabus and Tasks.</p>
               {/* ERROR */}
 
               {formError && (

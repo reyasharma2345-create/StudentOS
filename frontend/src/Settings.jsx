@@ -2,30 +2,24 @@ import { useState } from "react";
 
 import {
   User,
-  GraduationCap,
   Bell,
   Sparkles,
   Palette,
   Save,
   Check,
   Mail,
-  BookOpen,
-  CalendarDays,
 } from "lucide-react";
 
 
 function Settings() {
 
-  const [profile, setProfile] = useState({
-    name: "Rey",
-    email: "rey@studentos.app",
-    college: "VIT Pune",
-    course: "B.Tech Information Technology",
-    semester: "Semester 1",
+  const [profile, setProfile] = useState(window.prefs.profile || {
+    name: window.student.email.split("@")[0],
+    email: window.student.email,
   });
 
 
-  const [notifications, setNotifications] = useState({
+  const [notifications, setNotifications] = useState(window.prefs.notifications || {
     deadlines: true,
     studyReminders: true,
     weeklySummary: true,
@@ -33,7 +27,7 @@ function Settings() {
   });
 
 
-  const [aiSettings, setAiSettings] = useState({
+  const [aiSettings, setAiSettings] = useState(window.prefs.aiSettings || {
     personalizedResponses: true,
     studyInsights: true,
     learningSuggestions: true,
@@ -41,7 +35,7 @@ function Settings() {
 
 
   const [appearance, setAppearance] =
-    useState("light");
+    useState(window.prefs.appearance||"light");
 
 
   const [saved, setSaved] =
@@ -84,7 +78,13 @@ function Settings() {
   }
 
 
-  function saveSettings() {
+  async function saveSettings() {
+    const prefs={profile,notifications,aiSettings,appearance}
+    const r=await fetch("/api/preferences",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(prefs)})
+    if(!r.ok)return alert("Unable to save preferences")
+    window.prefs=prefs
+    document.documentElement.dataset.theme=appearance
+    window.dispatchEvent(new Event("profile"))
 
     setSaved(true);
 
@@ -117,7 +117,7 @@ function Settings() {
           </h1>
 
           <p>
-            Manage your profile, academic preferences and StudentOS experience.
+            Manage your profile, reminders and study preferences.
           </p>
 
         </div>
@@ -262,151 +262,6 @@ function Settings() {
 
 
         {/* ========================================
-            ACADEMIC INFORMATION
-            ======================================== */}
-
-        <div className="settings-card">
-
-          <div className="settings-card-header">
-
-            <div className="settings-section-icon burgundy">
-
-              <GraduationCap size={18} />
-
-            </div>
-
-            <div>
-
-              <h2>
-                Academic Information
-              </h2>
-
-              <p>
-                Used to personalize your StudentOS experience.
-              </p>
-
-            </div>
-
-          </div>
-
-
-          <div className="settings-form-grid">
-
-
-            <div className="settings-field">
-
-              <label>
-                College
-              </label>
-
-              <div className="settings-input-wrapper">
-
-                <GraduationCap size={14} />
-
-                <input
-                  value={profile.college}
-                  onChange={(event) =>
-                    updateProfile(
-                      "college",
-                      event.target.value
-                    )
-                  }
-                />
-
-              </div>
-
-            </div>
-
-
-            <div className="settings-field">
-
-              <label>
-                Course
-              </label>
-
-              <div className="settings-input-wrapper">
-
-                <BookOpen size={14} />
-
-                <input
-                  value={profile.course}
-                  onChange={(event) =>
-                    updateProfile(
-                      "course",
-                      event.target.value
-                    )
-                  }
-                />
-
-              </div>
-
-            </div>
-
-
-            <div className="settings-field">
-
-              <label>
-                Current Semester
-              </label>
-
-              <div className="settings-input-wrapper">
-
-                <CalendarDays size={14} />
-
-                <select
-                  value={profile.semester}
-                  onChange={(event) =>
-                    updateProfile(
-                      "semester",
-                      event.target.value
-                    )
-                  }
-                >
-
-                  <option>
-                    Semester 1
-                  </option>
-
-                  <option>
-                    Semester 2
-                  </option>
-
-                  <option>
-                    Semester 3
-                  </option>
-
-                  <option>
-                    Semester 4
-                  </option>
-
-                  <option>
-                    Semester 5
-                  </option>
-
-                  <option>
-                    Semester 6
-                  </option>
-
-                  <option>
-                    Semester 7
-                  </option>
-
-                  <option>
-                    Semester 8
-                  </option>
-
-                </select>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-
-        {/* ========================================
             NOTIFICATIONS
             ======================================== */}
 
@@ -427,7 +282,7 @@ function Settings() {
               </h2>
 
               <p>
-                Choose which academic reminders you receive.
+                Choose which study reminders you receive.
               </p>
 
             </div>
@@ -438,8 +293,8 @@ function Settings() {
           <div className="settings-options">
 
             <SettingToggle
-              title="Assignment deadlines"
-              description="Get reminders when an assignment deadline is approaching."
+              title="Task deadlines"
+              description="Show deadlines within two days on your dashboard."
               enabled={notifications.deadlines}
               onClick={() =>
                 toggleNotification(
@@ -451,7 +306,7 @@ function Settings() {
 
             <SettingToggle
               title="Study reminders"
-              description="Receive reminders for your scheduled study sessions."
+              description="Show sessions starting within 24 hours on your dashboard."
               enabled={notifications.studyReminders}
               onClick={() =>
                 toggleNotification(
@@ -463,7 +318,7 @@ function Settings() {
 
             <SettingToggle
               title="Weekly summary"
-              description="Receive a summary of your study activity every week."
+              description="Show the last seven days on your dashboard."
               enabled={notifications.weeklySummary}
               onClick={() =>
                 toggleNotification(
@@ -473,16 +328,7 @@ function Settings() {
             />
 
 
-            <SettingToggle
-              title="College announcements"
-              description="Receive important academic announcements."
-              enabled={notifications.announcements}
-              onClick={() =>
-                toggleNotification(
-                  "announcements"
-                )
-              }
-            />
+            
 
           </div>
 
@@ -522,7 +368,7 @@ function Settings() {
 
             <SettingToggle
               title="Personalized responses"
-              description="Allow AI responses to use your academic context."
+              description="Allow AI responses to use your study information."
               enabled={
                 aiSettings.personalizedResponses
               }
@@ -651,7 +497,7 @@ function Settings() {
               </strong>
 
               <span>
-                Coming soon
+                Dark theme
               </span>
 
             </button>
@@ -678,13 +524,13 @@ function Settings() {
             </h3>
 
             <p>
-              Your account system will be connected to the backend during the authentication phase.
+              Signed in as {window.student.email}. Profile edits do not change your login.
             </p>
 
           </div>
 
           <span className="account-status">
-            Local profile
+            Local account
           </span>
 
         </div>

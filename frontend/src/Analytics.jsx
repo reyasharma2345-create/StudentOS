@@ -32,9 +32,9 @@ function Analytics() {
         setError("");
 
         const [subjectsRes, tasksRes, sessionsRes] = await Promise.all([
-          fetch("http://127.0.0.1:8000/subjects"),
-          fetch("http://127.0.0.1:8000/tasks"),
-          fetch("http://127.0.0.1:8000/study-sessions"),
+          fetch("/api/subjects"),
+          fetch("/api/tasks"),
+          fetch("/api/study-sessions"),
         ]);
 
         if (!subjectsRes.ok) {
@@ -141,31 +141,9 @@ function Analytics() {
       ? Math.round((completedTasks.length / tasks.length) * 100)
       : 0;
 
-  const overallProgress = useMemo(() => {
-    if (!subjects.length) return 0;
-
-    const totalTopics = subjects.reduce(
-      (sum, subject) =>
-        sum + Number(subject.syllabus_topics ?? subject.topics ?? 0),
-      0
-    );
-
-    const completedTopics = subjects.reduce(
-      (sum, subject) =>
-        sum + Number(subject.completed_topics ?? 0),
-      0
-    );
-
-    if (totalTopics > 0) {
-      return Math.round((completedTopics / totalTopics) * 100);
-    }
-
-    return Math.round(
-      subjects.reduce(
-        (sum, subject) => sum + Number(subject.progress || 0),
-        0
-      ) / subjects.length
-    );
+  const overallProgress = useMemo(()=>{
+    const total=subjects.reduce((sum,s)=>sum+s.syllabus_topics,0)
+    return total?Math.round(100*subjects.reduce((sum,s)=>sum+s.completed_topics,0)/total):0
   }, [subjects]);
 
   const formatTime = (minutes) => {

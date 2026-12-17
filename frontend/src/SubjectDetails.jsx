@@ -58,7 +58,7 @@ function SubjectDetails() {
 
 
       const response = await fetch(
-        `http://127.0.0.1:8000/subjects/${subjectId}`
+        `/api/subjects/${subjectId}`
       );
 
 
@@ -242,7 +242,7 @@ function SubjectDetails() {
 
 
       const response = await fetch(
-        `http://127.0.0.1:8000/subjects/${subjectId}`,
+        `/api/subjects/${subjectId}`,
         {
           method: "PUT",
 
@@ -361,7 +361,7 @@ function SubjectDetails() {
 
 
       const response = await fetch(
-        `http://127.0.0.1:8000/subjects/${subjectId}`,
+        `/api/subjects/${subjectId}`,
         {
           method: "DELETE",
         }
@@ -527,7 +527,7 @@ function SubjectDetails() {
             </h1>
 
             <p>
-              {subject.short_name} • Academic workspace
+              {subject.short_name} • Study workspace
             </p>
 
           </div>
@@ -659,7 +659,7 @@ function SubjectDetails() {
               <div>
 
                 <span>
-                  Assignments
+                  Tasks
                 </span>
 
                 <strong>
@@ -906,7 +906,7 @@ function SubjectDetails() {
               <div className="details-form-group">
 
                 <label>
-                  Assignments
+                  Tasks
                 </label>
 
                 <div className="details-readonly-value">
@@ -916,7 +916,7 @@ function SubjectDetails() {
                 </div>
 
                 <small>
-                  Managed from Tasks and Assignments.
+                  Manage these on the Tasks page.
                 </small>
 
               </div>

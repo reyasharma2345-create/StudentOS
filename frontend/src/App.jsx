@@ -36,6 +36,7 @@ import Settings from "./Settings.jsx";
 import ResearchHub from "./ResearchHub.jsx";
 
 
+const student=()=>window.prefs.profile?.name || window.student.email.split("@")[0];
 function Sidebar() {
 
   const navItems = [
@@ -106,7 +107,7 @@ function Sidebar() {
           </h1>
 
           <span>
-            ACADEMIC OS
+            STUDY SPACE
           </span>
 
         </div>
@@ -177,13 +178,13 @@ function Sidebar() {
         <div className="sidebar-profile">
 
           <div className="profile-avatar">
-            R
+            {student()[0]?.toUpperCase()}
           </div>
 
           <div className="profile-info">
 
             <strong>
-              Rey
+              {student()}
             </strong>
 
             <span>
@@ -224,38 +225,17 @@ function Topbar() {
 
       <div className="topbar-actions">
 
-        <button
-          className="icon-button"
-          aria-label="Search"
-        >
-
-          <Search size={18} />
-
-        </button>
-
-
-        <button
-          className="notification-button"
-          aria-label="Notifications"
-        >
-
-          <Bell size={18} />
-
-          <span className="notification-dot"></span>
-
-        </button>
-
-
+        <button className="secondary-button" onClick={async()=>{await fetch("/api/auth/logout",{method:"POST"});location.replace("/") ;location.reload()}}>Sign out</button>
         <div className="top-profile">
 
           <div className="profile-avatar">
-            R
+            {student()[0]?.toUpperCase()}
           </div>
 
           <div>
 
             <strong>
-              Rey
+              {student()}
             </strong>
 
             <span>
@@ -276,6 +256,21 @@ function Topbar() {
 
 
 function Dashboard() {
+  const [sessions,setSessions]=useState([])
+  const [tasks,setTasks]=useState([])
+  const [subjects,setSubjects]=useState([])
+  useEffect(()=>{
+    fetch("/api/study-sessions").then(r=>r.json()).then(setSessions)
+    fetch("/api/tasks").then(r=>r.json()).then(t=>setTasks(t.filter(x=>x.status!=="Completed")))
+    fetch("/api/subjects").then(r=>r.json()).then(setSubjects)
+  },[])
+  const prefs=window.prefs.notifications||{}
+  const now=Date.now(), day=86400000
+  const next=tasks[0]
+  const upcoming=sessions.filter(s=>new Date(s.start_time)>=now && new Date(s.start_time)-now<day).reverse()[0]
+  const minutes=sessions.filter(s=>new Date(s.end_time)<=now && now-new Date(s.end_time)<7*day).reduce((n,s)=>n+s.duration_minutes,0)
+  const focus=subjects.find(s=>s.progress<100)
+
 
   const [academicProgress, setAcademicProgress] = useState(0);
 
@@ -296,14 +291,14 @@ function Dashboard() {
 
 
         const response = await fetch(
-          "http://127.0.0.1:8000/progress"
+          "/api/progress"
         );
 
 
         if (!response.ok) {
 
           throw new Error(
-            "Failed to load academic progress."
+            "Failed to load learning progress."
           );
 
         }
@@ -384,11 +379,11 @@ function Dashboard() {
         <div>
 
           <span className="eyebrow">
-            TODAY • SEPTEMBER 30
+            {new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}
           </span>
 
           <h1>
-            Good evening, Rey.
+            Welcome, {student()}.
           </h1>
 
           <p>
@@ -398,7 +393,7 @@ function Dashboard() {
         </div>
 
 
-        <button className="primary-button">
+        <button className="primary-button" onClick={()=>location.hash="/tasks?new=1"}>
 
           <Plus size={16} />
 
@@ -409,6 +404,11 @@ function Dashboard() {
       </div>
 
 
+      <div style={{display:"flex",flexWrap:"wrap",gap:18,marginBottom:20,fontSize:14}}>
+        {prefs.weeklySummary!==false&&<span>Past 7 days · {minutes} min logged</span>}
+        {prefs.deadlines!==false&&next?.due_date&&new Date(next.due_date)-now<2*day&&<a href="#/tasks">Deadline · {next.title} · {next.due_date.slice(0,10)}</a>}
+        {prefs.studyReminders!==false&&upcoming&&<a href="#/planner">Next session · {upcoming.topic||upcoming.subject_name} · {new Date(upcoming.start_time).toLocaleString()}</a>}
+      </div>
       <div className="dashboard-grid">
 
 
@@ -419,16 +419,15 @@ function Dashboard() {
           </span>
 
           <h3>
-            DBMS — Normalization
+            {focus?.name || "Plan your studies"}
           </h3>
 
           <p>
-            Continue your current study session
-            and complete the remaining topic.
+            {focus ? (focus.syllabus_topics-focus.completed_topics)+" topics left" : "Add a subject and its topics to start tracking progress."}
           </p>
 
-          <button className="secondary-button">
-            Start 45 min session
+          <button className="secondary-button" onClick={()=>location.hash="/syllabus"}>
+            Open syllabus
           </button>
 
         </div>
@@ -438,7 +437,7 @@ function Dashboard() {
         <div className="dashboard-card progress-card">
 
           <span className="card-label">
-            ACADEMIC PROGRESS
+            LEARNING PROGRESS
           </span>
 
 
@@ -452,7 +451,7 @@ function Dashboard() {
 
 
           <p>
-            Overall academic progress
+            Overall learning progress
           </p>
 
 
@@ -478,16 +477,16 @@ function Dashboard() {
           </span>
 
           <h3>
-            3 assignments
+            {tasks.length} pending
           </h3>
 
           <p>
-            Your next deadline is approaching.
+            {next ? next.title + (next.due_date ? " · "+next.due_date.slice(0,10) : "") : "All caught up."}
           </p>
 
-          <span className="card-accent">
+          <a href="#/tasks" className="card-accent">
             View tasks →
-          </span>
+          </a>
 
         </div>
 
@@ -496,21 +495,20 @@ function Dashboard() {
         <div className="dashboard-card ai-card">
 
           <span className="card-label">
-            ✦ AI INSIGHT
+            STUDY PLANNER
           </span>
 
           <h3>
-            You're building consistency.
+            Plan a session
           </h3>
 
           <p>
-            Keep your study sessions focused and
-            maintain your current weekly rhythm.
+            Set aside time for your next topic.
           </p>
 
-          <span className="card-accent">
-            Ask StudentOS AI →
-          </span>
+          <a href="#/planner" className="card-accent">
+            Open planner →
+          </a>
 
         </div>
 
@@ -525,6 +523,8 @@ function Dashboard() {
 
 
 function App() {
+  const [,refresh]=useState(0)
+  useEffect(()=>{const update=()=>refresh(x=>x+1);window.addEventListener("profile",update);return ()=>window.removeEventListener("profile",update)},[])
 
   return (
 

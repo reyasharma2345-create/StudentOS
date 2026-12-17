@@ -37,7 +37,7 @@ function ResearchHub() {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/research?query=${encodeURIComponent(
+        `/api/research?query=${encodeURIComponent(
           trimmedQuery
         )}&limit=10`
       );
@@ -163,7 +163,7 @@ function ResearchHub() {
               type="text"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="e.g. AI in healthcare, phishing detection, machine learning..."
+              placeholder="e.g. climate change, memory, space exploration..."
               aria-label="Research topic"
             />
           </div>

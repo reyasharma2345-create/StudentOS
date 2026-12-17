@@ -1,3 +1,4 @@
+import Importer from "./Importer.jsx";
 import { useEffect, useState } from "react";
 import {
   BookOpen,
@@ -12,7 +13,7 @@ import {
 
 import "./Syllabus.css";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "/api";
 
 function normalizeSubjects(data) {
   if (Array.isArray(data)) {
@@ -132,8 +133,7 @@ function normalizeSyllabus(data, selectedSubject) {
               `Topic ${topicIndex + 1}`,
 
             status:
-              topic.status ||
-              "Not Started",
+              ({"completed":"Completed","in progress":"In Progress","in_progress":"In Progress"})[topic.status?.toLowerCase()] || "Not Started",
 
             mastery:
               Number.isFinite(
@@ -616,7 +616,7 @@ function Syllabus() {
           </div>
 
           <div>
-            <h1>Syllabus</h1>
+            <h1>Syllabus</h1><Importer subjects={subjects}/>
 
             <p>
               Explore your subjects,
@@ -866,7 +866,7 @@ function Syllabus() {
             <div className="units-heading">
               <div>
                 <span className="section-eyebrow">
-                  COURSE STRUCTURE
+                  TOPICS AND UNITS
                 </span>
 
                 <h2>

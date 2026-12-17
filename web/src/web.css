@@ -1,0 +1,27 @@
+.landing{background:#f8f5ee;color:#18273e;min-height:100dvh;padding:5vh 8vw;font:16px system-ui}
+.landing header,.landing article div{display:flex;align-items:center;gap:14px;font-weight:650}
+.landing header{font-size:22px}
+.landing header b,.landing article b{display:grid;place-items:center;background:#832f48;color:white;border-radius:12px;width:40px;height:40px}
+.landing section{display:grid;grid-template-columns:1.25fr 1fr;gap:6vw;align-items:center;max-width:1200px;margin:12vh auto 9vh}
+.landing small{color:#832f48;font-weight:750;letter-spacing:.12em}
+.landing h1{font-size:clamp(40px,5.6vw,84px);line-height:1.05;letter-spacing:-.055em;margin:20px 0}
+.landing p{max-width:540px;line-height:1.65;color:#48586b;font-size:18px;margin:16px 0}
+.landing a{display:inline-block;margin-top:12px;background:#19283f;border-radius:12px;color:white;padding:16px 24px;font-weight:650;text-decoration:none}
+.landing .fine,.landing details p{font-size:14px}
+.landing article{background:white;padding:clamp(20px,3.5vw,50px);box-shadow:0 18px 60px #49311b12;border:1px solid #e2dcd3;border-radius:24px}
+.landing h2{margin:14px 0 22px;font-size:28px}
+.landing article div{padding:20px 0;border-top:1px solid #ede8df}
+.landing article b{width:26px;height:26px;background:#e4f3ed;color:#256147;font-size:16px}
+.landing article em{margin-left:auto;color:#586579;font:14px system-ui}
+.landing footer{margin-top:18px}
+.landing progress{display:block;width:100%;accent-color:#832f48;margin-top:10px}
+.landing summary{cursor:pointer}
+.app-shell .main-content{font-size:16px}
+.app-shell .main-content :is(label,p,button,input,select,textarea){font-size:max(14px,1em)}
+.app-shell .main-content .ai-message p{font-size:16px}
+@media(max-width:840px){.landing section{grid-template-columns:1fr;margin:7vh auto}.landing{padding:24px}.app-shell .ai-layout{display:block}.app-shell .ai-chat-card{width:100%}.app-shell .main-content{min-width:0}.app-shell .topbar{flex-wrap:wrap;height:auto}}
+
+.ai-allowance {margin-left:auto;text-align:right;max-width:52%;line-height:1.4}
+.ai-allowance small {display:block;font-size:13px;color:#596476}
+.ai-allowance strong {font-size:14px;color:#822f48}
+.ai-chat-header {height:auto;min-height:78px}
